@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-01T11:00:35.615694Z",
+  "_captured_run_id": "r_93a60280261343cb877d5e32a6f91756",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set P.PS23 has 96 observations and 7 variables.",
+    "NOTE: The data set P.WORKING has 96 observations and 7 variables.",
+    "NOTE: PROC NPAR1WAY data=P.WORKING",
+    "NOTE: PROC LOGISTIC data=P.WORKING"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

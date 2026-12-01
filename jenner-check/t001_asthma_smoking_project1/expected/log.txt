@@ -1,0 +1,234 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* mock stand-in for the ps23 survey extract: same variable names, 96 rows */
+4          libname p '.';
+NOTE: Library P assigned path=..
+5          data p.ps23;
+6            length ASTHMA_NOW $3 SMOKDAY2 $20 AGEGROUP $8 SEX $6 ADDEPEV3 $3 DECIDE $3;
+7            do i = 1 to 96;
+8              r1 = mod(i*37, 11);
+9              r2 = mod(i*53, 7);
+10             r3 = mod(i*29, 5);
+11             SMOKDAY2 = scan('Not at all|Some days|Every day', 1 + mod(i, 3), '|');
+12             AGEGROUP = scan('18-34|35-54|55+', 1 + mod(i*5, 3), '|');
+13             SEX = ifc(mod(i, 2)=0, 'Male', 'Female');
+14             ADDEPEV3 = ifc(r2 < 3, 'YES', 'NO');
+15             DECIDE = ifc(r3 < 2, 'YES', 'NO');
+16             MENTHLTH = mod(i*7, 31) + (ADDEPEV3='YES')*3;
+17             ASTHMA_NOW = ifc((r1 < 3) or (SMOKDAY2='Every day' and r1 < 5) or (ADDEPEV3='YES' and r1 < 4), 'YES', 'NO');
+18             output;
+19           end;
+20           drop i r1 r2 r3;
+21         run;
+NOTE: DATA P.PS23
+
+
+NOTE: The data set P.PS23 has 96 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+22
+23         */
+24           Sreyashi Ghosh
+25           PMID : 21746750
+26           Table: 3
+27
+28           Outcome variable : ASTHMA_NOW
+29           Explanatory variable of interest : SMOKDAY2
+30
+31           All explanatory variables (n=6)
+32         - Numeric variable(s) : MENTHLTH
+33         - Categorical variable(s) (> 2 levels) : SMOKDAY2, AGEGROUP
+34         - Categorical variable(s) (= 2 levels) : SEX, ADDEPEV3, DECIDE
+35
+36         /* ;
+37
+38         *task 1;
+39
+40         * set location ;
+41
+42         LIBNAME p '.';
+43
+44
+45         * check the contents of the data set: ps23.sas7bdat;
+46
+47            PROC CONTENTS DATA=p.ps23;
+48            RUN;
+49
+50         * formatting data;
+51
+52          OPTIONS FMTSEARCH=(p.ps23format);
+53
+54           PROC PRINT DATA=p.ps23 (OBS=10);
+55          	VAR ASTHMA_NOW SMOKDAY2 MENTHLTH AGEGROUP SEX ADDEPEV3 DECIDE;
+56          RUN;
+57
+58
+59          * create the analysis working data set with only 7 needed variables;
+60
+61          DATA p.working;
+62          	SET p.ps23;
+63          	KEEP ASTHMA_NOW SMOKDAY2 MENTHLTH AGEGROUP SEX ADDEPEV3 DECIDE;
+64          RUN;
+65
+66            PROC PRINT DATA=p.working (OBS=10);
+67          	VAR ASTHMA_NOW SMOKDAY2 MENTHLTH AGEGROUP SEX ADDEPEV3 DECIDE;
+68          RUN;
+69
+70         *task 2;
+71
+72         * check the normality of MENTHLTH by group;
+73
+74         PROC UNIVARIATE DATA=p.working NORMAL;
+75            VAR MENTHLTH;
+76            CLASS ASTHMA_NOW;
+77         RUN;
+78
+79
+80         * not normally distributed so need to run the Wilcoxon rank sum test;
+81
+82         PROC NPAR1WAY DATA=p.working WILCOXON;
+83            VAR MENTHLTH;
+84            CLASS ASTHMA_NOW;
+85         RUN;
+86
+87         * compare the distribution of categorical variables;
+88
+89         PROC FREQ DATA=p.working;
+90            TABLES SMOKDAY2*ASTHMA_NOW AGEGROUP*ASTHMA_NOW SEX*ASTHMA_NOW ADDEPEV3*ASTHMA_NOW DECIDE*ASTHMA_NOW / CHISQ NOPERCENT NOROW EXPECTED;
+91         RUN;
+92
+93         *task 3;
+94
+95         *logistic regression;
+96
+97         PROC LOGISTIC DATA=p.working;
+98            CLASS  ADDEPEV3/ PARAM=REF;
+99            MODEL  ASTHMA_NOW (EVENT="YES") = ADDEPEV3;
+100        RUN;
+101
+102        PROC LOGISTIC DATA=p.working;
+103           MODEL  ASTHMA_NOW (EVENT="YES") = MENTHLTH;
+104        RUN;
+105
+106        PROC LOGISTIC DATA=p.working;
+107           ClASS  SEX (REF="Male") / PARAM=REF;     * 1 = Male 2 = Female;
+108           MODEL  ASTHMA_NOW (EVENT="YES") = SEX;     * 1 : Yes  2: No ;
+109        RUN;
+110
+111        PROC LOGISTIC DATA=p.working;
+112           CLASS  AGEGROUP/ PARAM=REF;
+113           MODEL  ASTHMA_NOW (EVENT="YES") = AGEGROUP;
+114        RUN;
+115
+116        PROC LOGISTIC DATA=p.working;
+117           CLASS  SMOKDAY2 (REF="Not at all")/ PARAM=REF;
+118           MODEL  ASTHMA_NOW (EVENT="YES") = SMOKDAY2;
+119        RUN;
+120
+121        PROC LOGISTIC DATA=p.working;
+122           CLASS  DECIDE/ PARAM=REF;
+123           MODEL  ASTHMA_NOW (EVENT="YES") = DECIDE;
+124        RUN;
+125
+126        * task 4;
+127
+128        *model selection;
+129
+130        * I will use Forward selection for final model;
+131
+132        * run all 3 types;
+133
+134
+135        PROC LOGISTIC DATA=p.working;
+136           ClASS  SEX (REF="Male") AGEGROUP SMOKDAY2 (REF="Not at all")  DECIDE ADDEPEV3/ PARAM=REF;
+137           MODEL  ASTHMA_NOW (EVENT="YES") =SMOKDAY2 MENTHLTH ADDEPEV3 AGEGROUP SEX DECIDE / SELECTION= BACKWARD INCLUDE = 3 ;
+138        RUN;
+139
+140        PROC LOGISTIC DATA=p.working;
+141           ClASS  SEX (REF="Male") AGEGROUP SMOKDAY2 (REF="Not at all")  DECIDE ADDEPEV3 / PARAM=REF;
+142           MODEL  ASTHMA_NOW (EVENT="YES") = SMOKDAY2 MENTHLTH ADDEPEV3 AGEGROUP SEX DECIDE / SELECTION= FORWARD INCLUDE = 3 ;
+143        RUN;
+144
+145        PROC LOGISTIC DATA=p.working;
+146           ClASS  SEX (REF="Male") AGEGROUP SMOKDAY2 (REF="Not at all")  DECIDE ADDEPEV3 / PARAM=REF;
+147           MODEL  ASTHMA_NOW (EVENT="YES") = SMOKDAY2 MENTHLTH ADDEPEV3 AGEGROUP SEX DECIDE  / SELECTION= STEPWISE INCLUDE = 3 ;
+148        RUN;
+149
+150
+151        * evaluate final model;
+152
+153
+154        PROC LOGISTIC DATA=p.working PLOTS= (ROC INFLUENCE DFBETAS);
+155           ClASS  SMOKDAY2 (REF="Not at all") ADDEPEV3 SEX (REF="Male") DECIDE  / PARAM=REF;
+156           MODEL  ASTHMA_NOW (EVENT="YES") = SMOKDAY2 MENTHLTH ADDEPEV3 SEX DECIDE/ RSQUARE LACKFIT;
+157        RUN;
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+NOTE: Library P assigned path=..
+NOTE: PROC CONTENTS data=P.PS23
+
+NOTE: Option FMTSEARCH changed to P.PS23FORMAT.
+NOTE: PROC PRINT data=P.PS23
+
+NOTE: PROC PRINT completed: 10 observations printed, 7 variables
+
+NOTE: There were 10 observations read from the data set P.PS23.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: DATA P.WORKING
+
+
+NOTE: There were 96 observations read from the data set P.PS23.
+NOTE: The data set P.WORKING has 96 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC PRINT data=P.WORKING
+
+NOTE: PROC PRINT completed: 10 observations printed, 7 variables
+
+NOTE: There were 10 observations read from the data set P.WORKING.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+NOTE: PROC UNIVARIATE
+NOTE: PROC NPAR1WAY data=P.WORKING
+
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: PROC LOGISTIC data=P.WORKING
+
+NOTE: ODS plot written: ./ods_output/logistic_roccurve.svg
+NOTE: ODS plot written: ./ods_output/logistic_influenceplots.svg
+NOTE: ODS plot written: ./ods_output/logistic_influenceplots1.svg
+NOTE: ODS plot written: ./ods_output/logistic_dfbetasplot.svg
+NOTE: PROC LOGISTIC ODS Graphics generated.
