@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_asthma_smoking_project1",
+  "source_file": "Project1_Final.sas",
+  "source_blob_sha": "4798e3ccb8674bfc08633161013bda65c508d19f",
+  "source_commit": "1469785e66493a04fd75e35a823c0a600f757b80",
+  "notes": "Asthma/smoking analysis (CONTENTS, UNIVARIATE, NPAR1WAY, FREQ, LOGISTIC incl. selection). Only edit: LIBNAME path '.'; autoexec builds a 96-row mock ps23 with the same variable names."
+}
